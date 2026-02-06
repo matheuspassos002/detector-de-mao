@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Detector de Mão - Teachable Machine</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f5f5;
+        }
+
+        #resultado {
+            margin-top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            padding: 15px;
+            width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+            border-radius: 10px;
+        }
+
+        .liberado {
+            background-color: #c8f7c5;
+            color: #1e7e34;
+        }
+
+        .negado {
+            background-color: #f7c5c5;
+            color: #7e1e1e;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Reconhecimento de Mão</h1>
+    <p>Abra ou feche a mão para testar</p>
+
+    <button onclick="init()">Iniciar câmera</button>
+
+    <div id="webcam-container"></div>
+    <div id="label-container"></div>
+
+    <div id="resultado">Aguardando...</div>
+
+    <script>
+        const URL = "https://teachablemachine.withgoogle.com/models/zuDkXOSRV/";
+
+        let model, webcam, labelContainer, maxPredictions;
+
+        async function init() {
+            const modelURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            webcam = new tmImage.Webcam(200, 200, true);
+            await webcam.setup();
+            await webcam.play();
+            window.requestAnimationFrame(loop);
+
+            document.getElementById("webcam-container").appendChild(webcam.canvas);
+            labelContainer = document.getElementById("label-container");
+            labelContainer.innerHTML = "";
+        }
+
+        async function loop() {
+            webcam.update();
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+
+            let maoAberta = 0;
+            let maoFechada = 0;
+
+            prediction.forEach(p => {
+                if (p.className.toLowerCase() === "mao aberta") {
+                    maoAberta = p.probability;
+                }
+                if (p.className.toLowerCase() === "mao fechada") {
+                    maoFechada = p.probability;
+                }
+            });
+
+            const resultado = document.getElementById("resultado");
+
+            // REGRA DE DECISÃO
+            if (maoAberta > 0.8) {
+                resultado.innerHTML = "✅  (MÃO ABERTA)";
+                resultado.className = "liberado";
+            } else if (maoFechada > 0.8) {
+                resultado.innerHTML = "❌  (MÃO FECHADA)";
+                resultado.className = "negado";
+            } else {
+                resultado.innerHTML = "🤔 Não reconhecido";
+                resultado.className = "";
+            }
+        }
+    </script>
+
+</body>
+</html>
+
